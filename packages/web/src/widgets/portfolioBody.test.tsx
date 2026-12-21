@@ -67,6 +67,7 @@ describe('Balance body', () => {
     cleanup();
     setup({ accounts: [] });
     expect(screen.getByText('No exchange accounts')).toBeTruthy();
+    expect(screen.getByText('Add an exchange account (Accounts panel) to view your portfolio')).toBeTruthy();
   });
 
   it('reads the spot, derivatives and funding wallets and values them in USD', async () => {

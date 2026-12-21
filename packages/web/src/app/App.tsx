@@ -39,6 +39,16 @@ export interface AppProps {
   identity: () => string | null;
 }
 
+/** True when a MarketMaker session is active or the server runs in local mode without SSO. */
+export function isSignedIn(hasSession: boolean, runtime: RuntimeInfo | null): boolean {
+  return hasSession || runtime?.features.sso === false;
+}
+
+/** True when the cookie consent banner should be shown (hosted/SSO mode only). */
+export function showsCookieNotice(runtime: RuntimeInfo | null): boolean {
+  return runtime?.features.sso !== false;
+}
+
 /** The terminal shell: gate, tabs, work area, status bar, panels and toasts. */
 export function App(props: AppProps) {
   const { stores } = props.app;
@@ -65,7 +75,7 @@ export function App(props: AppProps) {
   const owner = () => props.stream.userId() ?? stores.userSettings.ownerAtStart(props.identity());
   const offWidgets = () => stores.userSettings.builtinOff(owner());
   // The user's portfolio across exchange accounts: the Balance widget and the footer share it.
-  const portfolio = createPortfolio({ bus: props.bus, owner: props.identity, signedIn: () => props.sessions.user() !== null });
+  const portfolio = createPortfolio({ bus: props.bus, owner: props.identity, signedIn: () => isSignedIn(props.sessions.user() !== null, runtime()) });
   // Server modules (SDK 2): loaded once the user is known, again when the user hides or shows one.
   const modulesOff = () => stores.userSettings.modulesOff(owner());
   const moduleHost = createModuleHost({ target: { baseUrl: () => stores.connection.serverUrl(), token: props.token }, hidden: modulesOff });
@@ -130,7 +140,9 @@ export function App(props: AppProps) {
           }
         />
         <RightClickHint prefs={stores.prefs} />
-        <CookieNotice prefs={stores.prefs} />
+        <Show when={showsCookieNotice(runtime())}>
+          <CookieNotice prefs={stores.prefs} />
+        </Show>
         {/* The bottom-left corner: the balance footer and the version of the client and the server. */}
         <div class="fixed bottom-2 left-2 z-[4000] flex items-center gap-2" data-pm-differs="balance-footer">
           <BalanceFooter portfolio={portfolio} />
